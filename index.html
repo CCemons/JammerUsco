@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Interactivo DSP (pyadi-iio · ADALM-Pluto+) — USCO</title>
+  <style>
+    :root, [data-theme="light"] {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --content: #f1f5f9;
+      --secondary: #e2e8f0;
+      --secondary-fg: #0f172a;
+      --border: #cbd5e1;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #003462;
+      --primary-fg: #ffffff;
+      --accent: #8D191C;
+      --code-bg: #eef2f6;
+      --code-fg: #0f172a;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --content: #1e293b;
+      --secondary: #334155;
+      --secondary-fg: #f1f5f9;
+      --border: #334155;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --accent: #f87171;
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      transition: background 0.2s, color 0.2s;
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-top: 4px solid var(--accent);
+    }
+    .header-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 420px; }
+    .eyebrow {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--secondary); color: var(--secondary-fg);
+      font-size: 12px; font-weight: 700;
+    }
+    .pill-usco {
+      background: var(--primary); color: var(--primary-fg);
+    }
+    h1 { margin: 2px 0 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+    h2 { margin: 0; font-size: 16px; font-weight: 700; }
+    h3 { margin: 0; font-size: 16px; font-weight: 700; }
+    h4 { margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    p { margin: 0; }
+    .muted { color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .header-right {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    .legend-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      background: var(--content); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--content); color: var(--fg);
+      border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--primary); background: var(--secondary); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary); color: var(--primary-fg); border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.92; background: var(--primary); }
+    .controls-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .tabs {
+      display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+    }
+    .scheme-tab { white-space: nowrap; font-size: 13px; padding: 8px 14px; }
+    .slider-box {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      background: var(--content); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+    }
+    .slider-box input[type="range"] {
+      width: 170px; accent-color: var(--primary); cursor: pointer;
+    }
+    .badge {
+      padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--card);
+      font-size: 12px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .flow-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .lane-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .scroll-x { overflow-x: auto; padding-bottom: 8px; }
+    .flow-track { display: flex; align-items: stretch; gap: 4px; min-width: max-content; }
+    .block-card {
+      position: relative; text-align: left; width: 176px; flex-shrink: 0;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--content); color: var(--fg);
+      padding: 10px 11px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .block-card:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .block-card.active {
+      border-color: var(--primary); background: var(--card);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+    .block-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .block-step { font-size: 12px; font-weight: 800; color: var(--muted); font-family: ui-monospace, monospace; }
+    .type-tag { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 5px; }
+    .block-title { font-size: 13px; font-weight: 800; line-height: 1.25; }
+    .block-sub { font-size: 12px; color: var(--muted); line-height: 1.25; margin-top: 2px; }
+    .block-params {
+      font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace;
+      padding-top: 5px; border-top: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .port-in, .port-out {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 10px; height: 10px; border-radius: 2px; border: 1.5px solid var(--bg);
+    }
+    .port-in { left: -5px; }
+    .port-out { right: -5px; }
+    .wire {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 96px; flex-shrink: 0; padding: 0 4px;
+    }
+    .wire-label {
+      font-size: 12px; font-family: ui-monospace, monospace; color: var(--muted);
+      text-align: center; line-height: 1.15; margin-bottom: 4px;
+    }
+    .channel-banner {
+      margin: 12px 0; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--content); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .channel-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 320px; }
+    .rf-dot { width: 13px; height: 13px; border-radius: 999px; background: #10b981; flex-shrink: 0; }
+    .inspector-grid {
+      display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start;
+    }
+    .col-6 { grid-column: span 6 / span 6; }
+    @media (max-width: 980px) {
+      .col-6 { grid-column: span 12 / span 12; }
+      .header-right { align-items: flex-start; }
+    }
+    .scope-wrap {
+      width: 100%; border-radius: 10px; border: 1px solid var(--border); background: var(--content); padding: 8px;
+      margin: 10px 0;
+    }
+    canvas { width: 100%; height: 305px; display: block; }
+    pre {
+      margin: 0; background: var(--code-bg); color: var(--code-fg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px; font-size: 12px; line-height: 1.5; overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .detail-sec { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+    .footer-hint {
+      text-align: center; font-size: 12px; color: var(--muted); padding: 4px 8px 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header class="card header">
+      <div class="header-left">
+        <div class="eyebrow">
+          <span class="pill pill-usco">USCO · Ingeniería Electrónica</span>
+          <span>Sustentación Trabajo de Grado (2026) · Banco SDR ADALM-Pluto+</span>
+        </div>
+        <h1>Simulador Interactivo DSP (pyadi-iio · ADALM-Pluto+)</h1>
+        <p class="muted">
+          Arquitectura interactiva en banda base (estilo GNU Radio / Simulink) · Autores: Daniel Camilo Torres Quintana y Camilo Andrés Castañeda Polo
+        </p>
+      </div>
+
+      <div class="header-right">
+        <button id="themeToggleBtn" type="button" class="btn" title="Alternar modo claro / oscuro">
+          🌙 Modo Oscuro
+        </button>
+        <div class="legend-bar" aria-label="Leyenda de colores de puertos estilo GNU Radio">
+          <span class="muted">Puertos:</span>
+          <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>Bits / int</span>
+          <span class="legend-item"><span class="swatch" style="background:#3b82f6"></span>Complejo I/Q</span>
+          <span class="legend-item"><span class="swatch" style="background:#f97316"></span>Real float (FM)</span>
+          <span class="legend-item"><span class="swatch" style="background:#10b981"></span>RF / DMA 2.45 GHz</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Controls -->
+    <section class="card">
+      <div class="controls-row">
+        <div class="tabs" role="tablist" aria-label="Esquema de modulación">
+          <button type="button" data-scheme="bpsk" class="btn scheme-tab">1. BPSK (Coherente + Costas)</button>
+          <button type="button" data-scheme="qpsk" class="btn scheme-tab">2. QPSK (2 bits/símb.)</button>
+          <button type="button" data-scheme="qam16" class="btn scheme-tab">3. 16-QAM (Rescate AGC)</button>
+          <button type="button" data-scheme="gfsk" class="btn scheme-tab">4. GFSK (FM + Captura)</button>
+        </div>
+
+        <div class="slider-box">
+          <label for="jammerSlider" style="font-size:12px;font-weight:700;" class="muted">
+            Prototipo Jammer (Tone 2450 MHz):
+          </label>
+          <span id="jammerLabel" class="badge">0 dBm (Apagado)</span>
+          <input id="jammerSlider" type="range" min="0" max="5" step="1" value="0" />
+          <span id="berBadge" class="badge">BER: 0.0000</span>
+          <span id="perBadge" class="badge">PER: 0.0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flowgraph -->
+    <section class="card">
+      <div class="flow-header">
+        <div>
+          <h2 id="flowTitle">Arquitectura TX → Canal Aéreo 5.0 m → RX</h2>
+          <p id="flowSubtitle" class="muted" style="font-size:12px;margin-top:2px;"></p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="prevBlockBtn" type="button" class="btn">← Bloque anterior</button>
+          <button id="nextBlockBtn" type="button" class="btn btn-primary">Siguiente bloque →</button>
+        </div>
+      </div>
+
+      <div class="lane-header">
+        <span>Cadena de Transmisión (TX · Python → Buffer Cíclico DMA en FPGA → AD9363)</span>
+        <span class="mono">Fs = 2 MSPS · Seed = 42</span>
+      </div>
+      <div class="scroll-x">
+        <div id="txFlow" class="flow-track"></div>
+      </div>
+
+      <div class="channel-banner">
+        <div class="channel-left">
+          <span class="rf-dot"></span>
+          <div style="min-width:0;">
+            <div style="font-size:13px;font-weight:800;">Canal Físico Aéreo · Triángulo Equilátero d = 5.0 m · 2.45 GHz (FSPL = 54.20 dB)</div>
+            <div id="channelPhysicsText" class="muted" style="font-size:12px;"></div>
+          </div>
+        </div>
+        <div id="channelStatusPill" class="badge"></div>
+      </div>
+
+      <div class="lane-header">
+        <span>Cadena de Recepción (RX · AD9363 AGC slow_attack → DSP en Python → BER)</span>
+        <span class="mono">rx_buffer = 150.000 muestras (75 ms)</span>
+      </div>
+      <div class="scroll-x">
+        <div id="rxFlow" class="flow-track"></div>
+      </div>
+    </section>
+
+    <!-- Inspector -->
+    <section class="inspector-grid">
+      <div class="card col-6">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <div>
+            <h4>Sonda Virtual / Simulink Scope</h4>
+            <h3 id="scopeTitle" style="margin-top:2px;">Señal en este punto</h3>
+          </div>
+          <span id="blockStepBadge" class="pill">Bloque 1 / 11</span>
+        </div>
+
+        <div class="scope-wrap">
+          <canvas id="scopeCanvas"></canvas>
+        </div>
+
+        <p id="scopeCaption" class="muted" style="font-size:12px;"></p>
+      </div>
+
+      <div class="card col-6">
+        <div style="border-bottom:1px solid var(--border);padding-bottom:10px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px;">
+            <span id="blockStageTag" class="pill">TRANSMISOR (TX)</span>
+            <span id="blockIoTag" class="mono muted" style="font-size:12px;"></span>
+          </div>
+          <h3 id="detailTitle"></h3>
+        </div>
+
+        <div class="detail-sec">
+          <h4>¿Qué hace físicamente este bloque?</h4>
+          <p id="detailWhat"></p>
+        </div>
+
+        <div class="detail-sec">
+          <h4>¿Por qué es indispensable para la tesis?</h4>
+          <p id="detailWhy" class="muted"></p>
+        </div>
+
+        <div class="detail-sec">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <h4>Implementación en Python (pyadi-iio)</h4>
+            <span id="codeFileTag" class="mono muted" style="font-size:12px;"></span>
+          </div>
+          <pre id="detailCode"></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-hint">
+      Atajos en vivo: Teclas <span class="mono">1–4</span> (Modulación) · <span class="mono">←/→</span> (Bloques) · <span class="mono">↑/↓</span> (Potencia Jammer) · <span class="mono">T</span> (Modo Claro/Oscuro)
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const JAMMER_LEVELS = [
+        { dbm: 0,    label: "0 dBm (Apagado)", desc: "Línea base sin interferencia externa; únicamente piso térmico del laboratorio.", noiseGain: 0.03 },
+        { dbm: 2,    label: "2 dBm (1.58 mW)", desc: "Potencia mínima docente: captura el detector FM de GFSK y degrada 16-QAM.", noiseGain: 0.14 },
+        { dbm: 8,    label: "8 dBm (6.31 mW)", desc: "BPSK y QPSK mantienen 0 errores; 16-QAM alcanza 6.38% y GFSK permanece capturada.", noiseGain: 0.25 },
+        { dbm: 14,   label: "14 dBm (25.1 mW)", desc: "Se evidencia la ventaja geométrica de 3 dB: BPSK = 1.00% vs QPSK = 3.55%; 16-QAM alcanza 15.0%.", noiseGain: 0.44 },
+        { dbm: 20,   label: "20 dBm (100 mW)", desc: "Máximo interno de los nRF24: AGC comprimido, BPSK 7.65%, 16-QAM 23.48%.", noiseGain: 0.72 },
+        { dbm: 33.5, label: "33.5 dBm (2 W ext.)", desc: "Etapa externa SBB5089 + SZP2026: satura el front-end LNA del AD9363 (~50% de error en canal fijo).", noiseGain: 1.25 }
+      ];
+
+      const SCHEMES = {
+        bpsk: {
+          title: "BPSK — Rama Coherente + Lazo de Costas PI (pluto_bpsk.py)",
+          subtitle: "1 bit/símbolo · Fronteras a 180° · 2000 símbolos = 2000 bits · Sobremuestreo SPS = 16 (32.000 muestras/trama)",
+          file: "pluto/pluto_bpsk.py",
+          packetBits: 2000,
+          berTable: [0.0, 0.0, 0.0, 0.0100, 0.0765, 0.4845],
+          blocks: [
+            {
+              id: "tx_src", lane: "tx", step: 1, title: "Random Source", sub: "Semilla fija (42)",
+              inType: null, outType: "int", wireLabel: "2000 bits",
+              params: "N=2000, Rc=1 (sin FEC)",
+              scopeTitle: "Tren binario generado bits_tx (primeros 20 bits)",
+              scopeKind: "bits",
+              scopeCaption: "Secuencia pseudoaleatoria reproducible de 2000 bits {0, 1} sin código corrector (Rc = 1) para medir el límite físico puro.",
+              what: "Genera el vector maestro bits_tx con 2000 ceros y unos empleando semilla fija 42 para que en todas las mediciones se transmita exactamente la misma trama binaria.",
+              why: "Al omitir la corrección de errores hacia adelante (Rc = 1) y fijar la semilla, se aísla el umbral físico real de la modulación frente a la interferencia sin ganancia de codificación.",
+              code: "np.random.seed(42)\nbits_tx = np.random.randint(0, 2, 2000)"
+            },
+            {
+              id: "tx_map", lane: "tx", step: 2, title: "BPSK Mapper", sub: "0→-1, 1→+1",
+              inType: "int", outType: "complex", wireLabel: "2000 símb. (125 ksps)",
+              params: "1 bit/símb · 180°",
+              scopeTitle: "Constelación BPSK ideal en banda base (I vs Q)",
+              scopeKind: "constellation", schemeMode: "bpsk_ideal",
+              scopeCaption: "Dos puntos sobre el eje real I en -1 y +1 (Q = 0) con separación angular máxima de 180°.",
+              what: "Asigna cada bit a un símbolo complejo: el bit 0 se mapea a -1 + 0j y el bit 1 a +1 + 0j, concentrando toda la energía en el eje real.",
+              why: "La separación antipodal de 180° explica por qué BPSK soporta hasta 8 dBm sin errores y conserva una ventaja geométrica de +3 dB de símbolo respecto a QPSK.",
+              code: "symbols_tx = (2 * bits_tx - 1) + 1j * 0"
+            },
+            {
+              id: "tx_up", lane: "tx", step: 3, title: "Upsampler (↑16)", sub: "Inserta 15 ceros",
+              inType: "complex", outType: "complex", wireLabel: "32.000 muestras",
+              params: "SPS=16 · Fs=2 MSPS",
+              scopeTitle: "Tren de impulsos tras insertar 15 ceros por símbolo",
+              scopeKind: "impulses",
+              scopeCaption: "Cada símbolo ocupa una posición múltiplo de 16 con 15 muestras nulas intermedias, elevando la tasa de 125 ksps a 2 MSPS.",
+              what: "Construye un vector de 32.000 muestras complejas ubicando los símbolos en múltiplos de SPS = 16 e insertando 15 ceros entre ellos.",
+              why: "El sobremuestreo por inserción de ceros conserva la forma espectral discreta antes de aplicar el filtro conformador RRC, evitando la distorsión tipo sinc de un retenedor de orden cero.",
+              code: "tx_up = np.zeros(num_symbols * 16, dtype=complex)\ntx_up[::16] = symbols_tx"
+            },
+            {
+              id: "tx_rrc", lane: "tx", step: 4, title: "Filtro RRC TX", sub: "Root Raised Cosine",
+              inType: "complex", outType: "complex", wireLabel: "32.000 símb. suaves",
+              params: "α=0.35 · N=101 taps",
+              scopeTitle: "Onda compleja suave Re{tx_sig} lista para el DAC",
+              scopeKind: "wave_tx",
+              scopeCaption: "Los impulsos discretos se transforman en una envolvente suave limitada en banda (~169 kHz) escalada al 75% del rango del DAC de 16 bits.",
+              what: "Convoluciona el tren de impulsos con un filtro raíz de coseno alzado (RRC) de 101 coeficientes y factor de roll-off α = 0.35.",
+              why: "Confina el ancho de banda ocupado en el espectro ISM y forma la mitad transmisora del par acoplado para garantizar cero interferencia intersimbólica en recepción.",
+              code: "h_rrc = rrcosfilter(101, alpha=0.35, Ts=1, Fs=16)\ntx_sig = np.convolve(tx_up, h_rrc, 'same')\ntx_sig_dac = tx_sig / np.max(np.abs(tx_sig)) * (2**15 * 0.75)"
+            },
+            {
+              id: "tx_dma", lane: "tx", step: 5, title: "PlutoSDR Sink", sub: "DAC + Buffer DMA",
+              inType: "complex", outType: "rf", wireLabel: "Loop DMA (16 ms)",
+              params: "tx_cyclic=True · -15 dB",
+              scopeTitle: "Repetición cíclica continua en la FPGA del Zynq-7000",
+              scopeKind: "dma_loop",
+              scopeCaption: "La FPGA repite cíclicamente las 32.000 muestras (16 ms) en memoria DMA mientras el receptor adquiere una ráfaga de 150.000 muestras (75 ms).",
+              what: "Habilita sdr.tx_cyclic_buffer = True para alojar la trama en la memoria DMA de la FPGA e inyectarla continuamente al DAC del AD9363 en 2.45 GHz.",
+              why: "Elimina los cortes y latencias del enlace USB 2.0 entre Python y el transceptor AD9363, garantizando emisión continua libre de underflows.",
+              code: "sdr.tx_lo = int(2.45e9)\nsdr.tx_cyclic_buffer = True\nsdr.tx(tx_sig_dac)"
+            },
+            {
+              id: "rx_src", lane: "rx", step: 6, title: "PlutoSDR Source", sub: "AD9363 + AGC",
+              inType: "rf", outType: "complex", wireLabel: "150.000 muestras",
+              params: "slow_attack · 75 ms",
+              scopeTitle: "Señal bruta Re{rx_sig} capturada en el aire (primeras 400 muestras)",
+              scopeKind: "rx_raw",
+              scopeCaption: "Evolución temporal de la envolvente real capturada bajo el nivel de potencia seleccionado en el control superior.",
+              what: "Adquiere 150.000 muestras complejas I/Q desde el receptor AD9363 bajo control automático de ganancia (AGC slow_attack) y normaliza respecto al pico máximo.",
+              why: "Capturar 75 ms frente a una trama de 16 ms asegura que toda adquisición contenga al menos cuatro tramas íntegras para una sincronización sin recortes de borde.",
+              code: "sdr.rx_buffer_size = 150000\nsdr.gain_control_mode_chan0 = 'slow_attack'\nrx_sig = sdr.rx()\nrx_sig = rx_sig / np.max(np.abs(rx_sig))"
+            },
+            {
+              id: "rx_mf", lane: "rx", step: 7, title: "Matched Filter RRC", sub: "RRC × RRC = RC",
+              inType: "complex", outType: "complex", wireLabel: "150.000 filtradas",
+              params: "Filtro acoplado 101 taps",
+              scopeTitle: "Salida del filtro acoplado (ruido fuera de banda atenuado)",
+              scopeKind: "rx_filtered",
+              scopeCaption: "La cascada RRC-TX × RRC-RX forma un filtro Coseno Alzado completo que maximiza la SNR en cada instante de muestreo.",
+              what: "Convoluciona la señal recibida rx_sig con la misma respuesta al impulso h_rrc empleada en transmisión.",
+              why: "Maximiza la relación señal a ruido (Matched Filter) y satisface el primer criterio de Nyquist para anular la interferencia intersimbólica en los instantes óptimos de decisión.",
+              code: "rx_filt = np.convolve(rx_sig, h_rrc, 'same')"
+            },
+            {
+              id: "rx_sync", lane: "rx", step: 8, title: "Sync Correlación FFT", sub: "Halla inicio 'delay'",
+              inType: "complex", outType: "complex", wireLabel: "32.000 alineadas",
+              params: "scipy.signal.correlate",
+              scopeTitle: "Magnitud de correlación cruzada |corr| (picos cada 32.000 muestras)",
+              scopeKind: "correlation",
+              scopeCaption: "Cada pico delimita exactamente el índice inicial de una repetición completa de la trama de 32.000 muestras.",
+              what: "Calcula la correlación cruzada rápida por FFT entre rx_filt y la plantilla tx_filt, localiza el máximo global argmax para determinar el retardo exacto delay y recorta la ventana alineada.",
+              why: "Permite alinear la captura exactamente a nivel de sub-microsegundo (0.5 µs) para identificar el bit cero y el instante central de cada símbolo.",
+              code: "corr = signal.correlate(rx_filt, tx_filt, mode='valid', method='fft')\ndelay = np.argmax(np.abs(corr))\nrx_sync = rx_filt[delay : delay + len(tx_filt)]"
+            },
+            {
+              id: "rx_down", lane: "rx", step: 9, title: "Downsampler (↓16)", sub: "Toma 1 de cada 16",
+              inType: "complex", outType: "complex", wireLabel: "2000 símb. rotados",
+              params: "125 ksps · giro θ₀",
+              scopeTitle: "Constelación BPSK previa al Lazo de Costas (desfase de canal θ₀)",
+              scopeKind: "constellation", schemeMode: "bpsk_rotated",
+              scopeCaption: "Se distingue la separación antipodal de 180°, pero rotada un ángulo arbitrario θ₀ acumulado en los 5.0 m de propagación aérea.",
+              what: "Diezma la secuencia sincronizada tomando una de cada 16 muestras ([::16]) para recuperar el vector de 2000 símbolos.",
+              why: "El trayecto de 5.0 metros (~41 longitudes de onda a 2.45 GHz) introduce una rotación de fase θ₀ que debe compensarse antes de evaluar el umbral en el eje real I.",
+              code: "rx_symbols = rx_sync[::16]"
+            },
+            {
+              id: "rx_costas", lane: "rx", step: 10, title: "Lazo de Costas PI", sub: "Endereza portadora",
+              inType: "complex", outType: "complex", wireLabel: "2000 símb. en eje I",
+              params: "α=0.05 · β=0.001",
+              scopeTitle: "Constelación BPSK tras el Lazo de Costas (alineada en I = ±1)",
+              scopeKind: "constellation", schemeMode: "bpsk_synced",
+              scopeCaption: "Hasta 8 dBm ambos lóbulos permanecen separados del umbral rojo I = 0 (BER = 0); desde 14 dBm la dispersión cruza la frontera.",
+              what: "Inicializa la fase con angle(corr[delay]) y ejecuta un Lazo de Costas Proporcional-Integral (PI) con detector de error sign(I)·Q para estabilizar los símbolos sobre el eje real.",
+              why: "Compensa tanto el desfase estático del trayecto de 5.0 m como cualquier deriva lenta residual de portadora durante la captura.",
+              code: "phase = np.angle(corr[delay])\nfor i in range(len(rx_symbols)):\n    out[i] = rx_symbols[i] * np.exp(-1j * phase)\n    err = np.sign(np.real(out[i])) * np.imag(out[i])\n    freq += 0.001 * err; phase += freq + 0.05 * err"
+            },
+            {
+              id: "rx_ber", lane: "rx", step: 11, title: "Decisor & BER", sub: "Umbral Re{r} > 0",
+              inType: "complex", outType: "int", wireLabel: "BER / PER medido",
+              params: "I > 0 → 1, I ≤ 0 → 0",
+              scopeTitle: "Desempeño BPSK medido por escalón de potencia",
+              scopeKind: "ber_summary",
+              scopeCaption: "Tasa de error de bit (BER) y tasa equivalente de error de paquete (PER) registradas para BPSK en Modo Tone.",
+              what: "Asigna el bit lógico 1 cuando Re{r} > 0 y 0 en caso contrario, y cuantifica la proporción de discrepancias respecto a bits_tx.",
+              why: "Genera la curva experimental de referencia BPSK frente a las distintas potencias y modos de emisión del prototipo inhibidor.",
+              code: "bits_rx = (np.real(rx_symbols) > 0).astype(int)\nbit_errors = np.sum(bits_tx != bits_rx)\nber = bit_errors / len(bits_tx)"
+            }
+          ]
+        },
+
+        qpsk: {
+          title: "QPSK — Rama Coherente en Cuadratura (pluto_qpsk.py)",
+          subtitle: "2 bits/símbolo (I y Q independientes) · Fronteras a 90° · 2000 símbolos = 4000 bits · Normalización 1/√2",
+          file: "pluto/pluto_qpsk.py",
+          packetBits: 4000,
+          berTable: [0.0, 0.0, 0.0, 0.0355, 0.0670, 0.4450],
+          blocks: [
+            {
+              id: "q_src", lane: "tx", step: 1, title: "Random Source", sub: "4000 bits (Seed 42)",
+              inType: null, outType: "int", wireLabel: "4000 bits",
+              params: "2000 símb × 2 bits",
+              scopeTitle: "Tren binario bits_tx (4000 bits totales, primeros 20)",
+              scopeKind: "bits",
+              scopeCaption: "Al duplicar la eficiencia espectral (2 bits/símbolo), los 2000 símbolos transportan 4000 bits en el mismo tiempo de aire.",
+              what: "Genera 4000 bits pseudoaleatorios con semilla 42 divididos en pares ordenados para las ramas en fase (I) y cuadratura (Q).",
+              why: "Permite contrastar directamente BPSK frente a QPSK conservando idéntica tasa de símbolo (125 ksps) y ancho de banda RF de 2 MHz.",
+              code: "np.random.seed(42)\nbits_tx = np.random.randint(0, 2, 2000 * 2)"
+            },
+            {
+              id: "q_map", lane: "tx", step: 2, title: "QPSK Mapper (1/√2)", sub: "{±1 ± 1j} / √2",
+              inType: "int", outType: "complex", wireLabel: "2000 símb. (4 cuadrantes)",
+              params: "Energía unitaria |s|=1 · 90°",
+              scopeTitle: "Constelación QPSK normalizada (±0.707, ±0.707)",
+              scopeKind: "constellation", schemeMode: "qpsk_ideal",
+              scopeCaption: "Cuatro estados en 45°, 135°, 225° y 315°. El factor 1/√2 mantiene potencia unitaria reduciendo la proyección por eje a ±0.707.",
+              what: "Asigna bits pares a I e impares a Q sobre {±1} y normaliza por 1/√2 para mantener constante la potencia media transmitida.",
+              why: "Dividir la energía total entre dos ejes ortogonales reduce la distancia a cada frontera de ±1.0 a ±0.707, lo que equivale exactamente a −3 dB de margen por eje frente a BPSK.",
+              code: "symbols_I = 2 * bits_tx[0::2] - 1\nsymbols_Q = 2 * bits_tx[1::2] - 1\nsymbols_tx = (symbols_I + 1j * symbols_Q) / np.sqrt(2)"
+            },
+            {
+              id: "q_up", lane: "tx", step: 3, title: "Upsampler (↑16)", sub: "Inserta 15 ceros",
+              inType: "complex", outType: "complex", wireLabel: "32.000 muestras",
+              params: "SPS=16 · Fs=2 MSPS",
+              scopeTitle: "Impulsos QPSK en eje I antes del conformado RRC",
+              scopeKind: "impulses",
+              scopeCaption: "Eleva la tasa de muestreo de 125 ksps a 2 MSPS insertando 15 ceros complejos entre símbolos.",
+              what: "Inserta 15 ceros complejos tras cada símbolo QPSK para adaptar la trama a la frecuencia de muestreo de 2 MSPS del AD9363.",
+              why: "Mantiene la misma estructura de 32.000 muestras que BPSK para garantizar igualdad de condiciones temporales y espectrales.",
+              code: "tx_up = np.zeros(num_symbols * 16, dtype=complex)\ntx_up[::16] = symbols_tx"
+            },
+            {
+              id: "q_rrc", lane: "tx", step: 4, title: "Filtro RRC TX", sub: "Root Raised Cosine",
+              inType: "complex", outType: "complex", wireLabel: "32.000 muestras",
+              params: "α=0.35 · N=101 taps",
+              scopeTitle: "Forma de onda I/Q conformada lista para el DAC",
+              scopeKind: "wave_tx",
+              scopeCaption: "Limita el espectro de QPSK al mismo ancho de banda que BPSK transportando el doble de tasa binaria (250 kbps).",
+              what: "Filtra las componentes I y Q con el pulso RRC (α = 0.35, 101 taps) y escala al 75% del rango del DAC de 16 bits.",
+              why: "Suprime lóbulos espectrales fuera de banda y habilita la recepción acoplada libre de interferencia intersimbólica.",
+              code: "tx_sig = np.convolve(tx_up, h_rrc, 'same')\ntx_sig_dac = tx_sig / np.max(np.abs(tx_sig)) * (2**15 * 0.75)"
+            },
+            {
+              id: "q_dma", lane: "tx", step: 5, title: "PlutoSDR Sink", sub: "DAC + DMA Cíclico",
+              inType: "complex", outType: "rf", wireLabel: "Loop DMA (16 ms)",
+              params: "2.45 GHz · -15 dB",
+              scopeTitle: "Transmisión continua en FPGA Zynq-7000",
+              scopeKind: "dma_loop",
+              scopeCaption: "Repetición cíclica continua de las 32.000 muestras mientras opera el prototipo interferente a 5.0 m.",
+              what: "Carga la trama QPSK en la memoria cíclica DMA del PlutoSDR para emisión continua por hardware.",
+              why: "Evita discontinuidades USB durante toda la ventana de adquisición en aire.",
+              code: "sdr.tx_cyclic_buffer = True\nsdr.tx(tx_sig_dac)"
+            },
+            {
+              id: "q_rx", lane: "rx", step: 6, title: "PlutoSDR Source", sub: "AD9363 + AGC",
+              inType: "rf", outType: "complex", wireLabel: "150.000 muestras",
+              params: "slow_attack · 75 ms",
+              scopeTitle: "Señal capturada Re{rx_sig} con interferencia superpuesta",
+              scopeKind: "rx_raw",
+              scopeCaption: "Envolvente temporal capturada a 2 MSPS bajo el escalón de potencia interferente seleccionado.",
+              what: "Captura 150.000 muestras complejas con el control automático de ganancia en modo slow_attack y normaliza al máximo absoluto.",
+              why: "Asegura la captura de múltiples repeticiones completas de la trama QPSK en presencia de interferencia.",
+              code: "rx_sig = sdr.rx()\nrx_sig = rx_sig / np.max(np.abs(rx_sig))"
+            },
+            {
+              id: "q_mf", lane: "rx", step: 7, title: "Matched Filter RRC", sub: "Filtro Acoplado",
+              inType: "complex", outType: "complex", wireLabel: "150.000 filtradas",
+              params: "101 taps · Cero ISI",
+              scopeTitle: "Señal compleja tras filtrado acoplado RRC",
+              scopeKind: "rx_filtered",
+              scopeCaption: "Atenúa ruido fuera de banda y reconstruye los instantes libres de ISI cada 16 muestras.",
+              what: "Convoluciona rx_sig con el filtro h_rrc conformando el pulso Coseno Alzado total.",
+              why: "Maximiza la relación señal a ruido simultáneamente en las dos componentes ortogonales I y Q.",
+              code: "rx_filt = np.convolve(rx_sig, h_rrc, 'same')"
+            },
+            {
+              id: "q_sync", lane: "rx", step: 8, title: "Sync Correlación FFT", sub: "Halla inicio 'delay'",
+              inType: "complex", outType: "complex", wireLabel: "32.000 alineadas",
+              params: "method='fft'",
+              scopeTitle: "Magnitud de correlación cruzada (detección de inicio)",
+              scopeKind: "correlation",
+              scopeCaption: "Determina el desplazamiento exacto delay y extrae el ángulo complejo corr[delay] para recuperar la fase.",
+              what: "Ejecuta la correlación cruzada rápida por FFT contra la trama de referencia y recorta la ventana alineada de 32.000 muestras.",
+              why: "Proporciona tanto la alineación temporal de trama como el estimador de fase de máxima verosimilitud (ML).",
+              code: "corr = signal.correlate(rx_filt, tx_filt, mode='valid', method='fft')\ndelay = np.argmax(np.abs(corr))\nrx_sync = rx_filt[delay : delay + len(tx_filt)]"
+            },
+            {
+              id: "q_down", lane: "rx", step: 9, title: "Downsampler (↓16)", sub: "Extrae 2000 símb.",
+              inType: "complex", outType: "complex", wireLabel: "2000 símb. rotados",
+              params: "125 ksps · giro θ₀",
+              scopeTitle: "Constelación QPSK previa a la corrección de fase ML",
+              scopeKind: "constellation", schemeMode: "qpsk_rotated",
+              scopeCaption: "Cuatro nubes desplazadas angularmente respecto a los cuadrantes óptimos (±45°, ±135°).",
+              what: "Extrae una muestra compleja por cada intervalo de símbolo (16 muestras).",
+              why: "Reduce la secuencia de 32.000 muestras a los 2000 símbolos portadores de los 4000 bits.",
+              code: "rx_symbols = rx_sync[::16]"
+            },
+            {
+              id: "q_ml", lane: "rx", step: 10, title: "RMS + Fase ML", sub: "Corrección angular",
+              inType: "complex", outType: "complex", wireLabel: "2000 símb. alineados",
+              params: "Shared LO · angle(corr)",
+              scopeTitle: "Constelación QPSK tras rotación ML (fronteras I=0, Q=0)",
+              scopeKind: "constellation", schemeMode: "qpsk_synced",
+              scopeCaption: "Nubes centradas en (±0.707, ±0.707). En 14 dBm las fronteras ortogonales a 90° registran 3.55% de error frente a 1.00% en BPSK.",
+              what: "Normaliza la energía por su valor RMS y rota los símbolos multiplicando por exp(-1j * angle(corr[delay])), aprovechando que TX y RX comparten el mismo oscilador local en el AD9363 (CFO nulo).",
+              why: "La estimación de fase de máxima verosimilitud (ML) promediada sobre 32.000 muestras conserva alta estabilidad incluso en presencia de ruido e interferencia moderada.",
+              code: "rms = np.sqrt(np.mean(np.abs(rx_symbols)**2))\nrx_symbols = rx_symbols / rms\nphase = np.angle(corr[delay])\nrx_symbols = rx_symbols * np.exp(-1j * phase)"
+            },
+            {
+              id: "q_ber", lane: "rx", step: 11, title: "Decisor Doble & BER", sub: "Re>0 y Im>0",
+              inType: "complex", outType: "int", wireLabel: "4000 bits → BER",
+              params: "2 decisiones por símb.",
+              scopeTitle: "Desempeño QPSK medido en ejes I y Q",
+              scopeKind: "ber_summary",
+              scopeCaption: "En 14 dBm presenta 3.55% de error frente a 1.00% de BPSK, confirmando la pérdida geométrica de 3 dB.",
+              what: "Decide independientemente los signos de las componentes I y Q respecto al umbral cero, reensambla los 4000 bits y calcula el BER.",
+              why: "Valida experimentalmente el compromiso entre eficiencia espectral y robustez frente a interferencia en modulaciones PSK.",
+              code: "bits_rx_I = (np.real(rx_symbols) > 0).astype(int)\nbits_rx_Q = (np.imag(rx_symbols) > 0).astype(int)\nber = np.sum(bits_tx != bits_rx) / len(bits_tx)"
+            }
+          ]
+        },
+
+        qam16: {
+          title: "16-QAM — Multinivel + Rescate Crítico frente al AGC (pluto_16qam.py)",
+          subtitle: "4 bits/símbolo · Cuadrícula {-3,-1,+1,+3}/√10 · 2000 símbolos = 8000 bits · Dependencia de amplitud",
+          file: "pluto/pluto_16qam.py",
+          packetBits: 8000,
+          berTable: [0.000375, 0.0175, 0.06375, 0.1500, 0.2348, 0.4803],
+          blocks: [
+            {
+              id: "m_src", lane: "tx", step: 1, title: "Random Source", sub: "8000 bits (Seed 42)",
+              inType: null, outType: "int", wireLabel: "8000 bits",
+              params: "2000 símb × 4 bits",
+              scopeTitle: "Primeros 20 bits de la trama de 8000 bits (500 kbps)",
+              scopeKind: "bits",
+              scopeCaption: "Cuadruplica la densidad binaria respecto a BPSK: 2000 símbolos transportan 8000 bits.",
+              what: "Genera 8000 bits con semilla fija 42 y los divide en cuatro subflujos (I1, I2, Q1, Q2) para codificar símbolos multinivel.",
+              why: "Representa el régimen de alta densidad espectral empleado en estándares IEEE 802.11 bajo condiciones favorables de relación señal a ruido.",
+              code: "np.random.seed(42)\nbits_tx = np.random.randint(0, 2, 2000 * 4)"
+            },
+            {
+              id: "m_map", lane: "tx", step: 2, title: "Gray Mapper (1/√10)", sub: "{-3,-1,+1,+3}/√10",
+              inType: "int", outType: "complex", wireLabel: "2000 símb. (16 puntos)",
+              params: "d_min reducida · E=1",
+              scopeTitle: "Cuadrícula ideal 16-QAM 4×4 normalizada (energía media 1)",
+              scopeKind: "constellation", schemeMode: "qam16_ideal",
+              scopeCaption: "Malla 4×4 con distancia euclidiana mínima entre puntos vecinos d_min = √(6/15) = 0.632 (frente a 2.0 en BPSK).",
+              what: "Mapea cada par de bits en I y Q mediante codificación Gray a los niveles {-3, -1, +1, +3} y divide entre √10 para fijar potencia media unitaria.",
+              why: "La codificación Gray limita a un solo bit el error por cruce hacia una celda adyacente, pero la alta densidad de puntos reduce severamente d_min y vuelve crítica la escala de amplitud.",
+              code: "symbols_I = (2*bI1 - 1) * (3 - 2*bI2)\nsymbols_Q = (2*bQ1 - 1) * (3 - 2*bQ2)\nsymbols_tx = (symbols_I + 1j * symbols_Q) / np.sqrt(10)"
+            },
+            {
+              id: "m_up", lane: "tx", step: 3, title: "Upsampler (↑16)", sub: "Inserta 15 ceros",
+              inType: "complex", outType: "complex", wireLabel: "32.000 muestras",
+              params: "SPS=16 · Fs=2 MSPS",
+              scopeTitle: "Impulsos multinivel {-3, -1, +1, +3} espaciados 16 muestras",
+              scopeKind: "impulses",
+              scopeCaption: "A diferencia de BPSK y QPSK, los impulsos exhiben múltiples niveles discretos de amplitud (±1 y ±3).",
+              what: "Sobremuestrea por 16 insertando 15 ceros entre símbolos complejos 16-QAM.",
+              why: "Acondiciona el vector para el filtrado conformador RRC manteniendo el mismo ancho de banda que BPSK y QPSK.",
+              code: "tx_up = np.zeros(num_symbols * 16, dtype=complex)\ntx_up[::16] = symbols_tx"
+            },
+            {
+              id: "m_rrc", lane: "tx", step: 4, title: "Filtro RRC TX", sub: "Root Raised Cosine",
+              inType: "complex", outType: "complex", wireLabel: "32.000 muestras",
+              params: "α=0.35 · PAPR alto",
+              scopeTitle: "Onda conformada 16-QAM (envolvente variable en el tiempo)",
+              scopeKind: "wave_tx",
+              scopeCaption: "Presenta una elevada relación pico a promedio (PAPR), lo que exige margen en el DAC frente a saturación.",
+              what: "Convoluciona con el filtro h_rrc (101 taps, α = 0.35) y escala al 75% del DAC de 16 bits para preservar los picos correspondientes a niveles ±3.",
+              why: "Evita el recorte digital de los símbolos exteriores antes de la conversión analógica y mantiene confinada la emisión.",
+              code: "tx_sig = np.convolve(tx_up, h_rrc, 'same')\ntx_sig_dac = tx_sig / np.max(np.abs(tx_sig)) * (2**15 * 0.75)"
+            },
+            {
+              id: "m_dma", lane: "tx", step: 5, title: "PlutoSDR Sink", sub: "DAC + DMA Cíclico",
+              inType: "complex", outType: "rf", wireLabel: "Loop DMA (16 ms)",
+              params: "2.45 GHz · -15 dB",
+              scopeTitle: "Bucle cíclico DMA en FPGA Zynq-7000",
+              scopeKind: "dma_loop",
+              scopeCaption: "Emisión cíclica ininterrumpida de la trama 16-QAM a 2.45 GHz.",
+              what: "Mantiene la onda conformada en el búfer cíclico DMA para transmisión continua sin intervención del bus USB.",
+              why: "Garantiza estabilidad temporal de la envolvente, requisito indispensable para evaluar constelaciones dependientes de amplitud.",
+              code: "sdr.tx_cyclic_buffer = True\nsdr.tx(tx_sig_dac)"
+            },
+            {
+              id: "m_rx", lane: "rx", step: 6, title: "PlutoSDR Source", sub: "AD9363 + AGC",
+              inType: "rf", outType: "complex", wireLabel: "150.000 muestras",
+              params: "AGC atenúa con Jammer",
+              scopeTitle: "Señal capturada Re{rx_sig} bajo acción del AGC",
+              scopeKind: "rx_raw",
+              scopeCaption: "Al incrementarse la potencia del inhibidor, el AGC reduce la ganancia analógica del receptor y comprime la escala útil.",
+              what: "Captura 150.000 muestras I/Q con el modo slow_attack del AGC regulando la ganancia según la potencia total incidente (señal deseada más interferencia).",
+              why: "A diferencia de BPSK y QPSK (donde solo importa el signo), en 16-QAM la ganancia variable del AGC altera la posición absoluta respecto a las fronteras ±2.",
+              code: "rx_sig = sdr.rx()\nrx_sig = rx_sig / np.max(np.abs(rx_sig))"
+            },
+            {
+              id: "m_mf", lane: "rx", step: 7, title: "Matched Filter RRC", sub: "Filtro Acoplado",
+              inType: "complex", outType: "complex", wireLabel: "150.000 filtradas",
+              params: "101 taps · α=0.35",
+              scopeTitle: "Señal filtrada con filtro acoplado RRC",
+              scopeKind: "rx_filtered",
+              scopeCaption: "Suprime la componente interferente fuera de los 169 kHz de paso, conservando únicamente la energía co-canal.",
+              what: "Filtra rx_sig con la respuesta acoplada h_rrc.",
+              why: "Aísla la banda de señal útil maximizando la relación señal a interferencia antes de la sincronización.",
+              code: "rx_filt = np.convolve(rx_sig, h_rrc, 'same')"
+            },
+            {
+              id: "m_sync", lane: "rx", step: 8, title: "Sync Correlación FFT", sub: "Halla 'delay'",
+              inType: "complex", outType: "complex", wireLabel: "32.000 alineadas",
+              params: "method='fft'",
+              scopeTitle: "Correlación cruzada para ubicar el inicio de trama",
+              scopeKind: "correlation",
+              scopeCaption: "La ganancia de integración sobre 32.000 muestras permite localizar delay y extraer la referencia de fase bajo interferencia.",
+              what: "Ubica el índice de inicio mediante correlación rápida por FFT y recorta las 32.000 muestras alineadas.",
+              why: "Garantiza que el muestreo posterior ocurra exactamente en el centro de los pulsos libres de ISI.",
+              code: "corr = signal.correlate(rx_filt, tx_filt, mode='valid', method='fft')\ndelay = np.argmax(np.abs(corr))\nrx_sync = rx_filt[delay : delay + len(tx_filt)]"
+            },
+            {
+              id: "m_rot", lane: "rx", step: 9, title: "↓16 + Fase ML", sub: "Escala encogida",
+              inType: "complex", outType: "complex", wireLabel: "2000 símb. sin escala",
+              params: "Amplitud sin restaurar",
+              scopeTitle: "Constelación 16-QAM alineada angularmente sin reescalado",
+              scopeKind: "constellation", schemeMode: "qam16_shrunk",
+              scopeCaption: "La cuadrícula está orientada sobre los ejes I y Q, pero contraída dentro de las fronteras fijas en ±2 tras la normalización pico inicial.",
+              what: "Diezma cada 16 muestras y aplica la rotación de fase -angle(corr[delay]) para alinear la malla con los ejes coordenados.",
+              why: "Sin restaurar la escala de potencia, todos los símbolos quedarían contenidos dentro de la región interna ±1, invalidando las fronteras en ±2.",
+              code: "rx_symbols = rx_sync[::16]\nphase = np.angle(corr[delay])\nrx_symbols = rx_symbols * np.exp(-1j * phase)"
+            },
+            {
+              id: "m_rms", lane: "rx", step: 10, title: "Rescate RMS × √10", sub: "Restaura malla ±1,±3",
+              inType: "complex", outType: "complex", wireLabel: "2000 símb. en ±1,±3",
+              params: "Umbrales {0, ±2}",
+              scopeTitle: "Constelación 16-QAM tras RMS × √10 (rejilla roja {0, ±2})",
+              scopeKind: "constellation", schemeMode: "qam16_synced",
+              scopeCaption: "En línea base recupera la malla exacta {-3,-1,+1,+3}; al subir la potencia interferente las nubes se dispersan y se contraen por el incremento del RMS.",
+              what: "Calcula el valor eficaz RMS de los símbolos recibidos, normaliza a potencia unitaria y multiplica por √10 para restituir los centros nominales {-3, -1, +1, +3}.",
+              why: "Compensa en software la atenuación variable del AGC en ausencia de interferencia; cuando el jammer inyecta energía co-canal, eleva el denominador rms_rx y comprime los anillos exteriores ±3 hacia adentro de ±2, explicando la degradación temprana desde 2 dBm (1.75%).",
+              code: "rms_rx = np.sqrt(np.mean(np.abs(rx_symbols)**2))\nrx_symbols = rx_symbols / rms_rx\nrx_symbols_scaled = rx_symbols * np.sqrt(10)"
+            },
+            {
+              id: "m_ber", lane: "rx", step: 11, title: "Decisor Multinivel", sub: "Re/Im vs 0 y |·|<2",
+              inType: "complex", outType: "int", wireLabel: "8000 bits → BER",
+              params: "3 fronteras por eje",
+              scopeTitle: "Desempeño BER y PER medido en 16-QAM",
+              scopeKind: "ber_summary",
+              scopeCaption: "Desde 2 dBm supera el umbral crítico de 10⁻² (1.75% BER → 100% PER en tramas de 8000 bits).",
+              what: "Evalúa los umbrales en 0 (signo) y ±2 (magnitud < 2) sobre cada eje para decodificar los 4 bits por símbolo y calcular el BER.",
+              why: "Cuantifica la alta vulnerabilidad de las modulaciones QAM multinivel frente a BPSK y QPSK en canal fijo.",
+              code: "bI1 = (np.real(rx_scaled) > 0).astype(int)\nbI2 = (np.abs(np.real(rx_scaled)) < 2).astype(int)\n# igual para Q1, Q2; luego BER = errores / 8000"
+            }
+          ]
+        },
+
+        gfsk: {
+          title: "GFSK — Rama No Coherente FM y Fenómeno de Captura (pluto_gfsk.py)",
+          subtitle: "Envolvente constante |s|=1 · BT=0.5, h=0.5 (estilo Bluetooth) · Discriminador FM + Bloqueador DC (CFO)",
+          file: "pluto/pluto_gfsk.py",
+          packetBits: 2000,
+          berTable: [0.0, 0.5210, 0.5260, 0.5235, 0.4660, 0.5335],
+          blocks: [
+            {
+              id: "g_src", lane: "tx", step: 1, title: "Random Source", sub: "NRZ ±1 (Seed 42)",
+              inType: null, outType: "int", wireLabel: "2000 bits",
+              params: "0→-1, 1→+1",
+              scopeTitle: "Secuencia binaria NRZ (primeros 20 bits)",
+              scopeKind: "bits",
+              scopeCaption: "Secuencia de 2000 bits mapeada a polaridad bipolar ±1 representando desviación positiva o negativa de frecuencia.",
+              what: "Genera 2000 bits con semilla 42 y los transforma a polaridad bipolar {-1, +1}.",
+              why: "Modela la carga útil binaria en capa física de enlaces inalámbricos tipo Bluetooth clásico (IEEE 802.15.1).",
+              code: "np.random.seed(42)\nbits_tx = np.random.randint(0, 2, 2000)\nsymbols_tx = 2 * bits_tx - 1"
+            },
+            {
+              id: "g_rep", lane: "tx", step: 2, title: "Repeat ×16 (ZOH)", sub: "Pulsos rectangulares",
+              inType: "int", outType: "float", wireLabel: "32.000 reales",
+              params: "np.repeat(sym, 16)",
+              scopeTitle: "Pulsos rectangulares NRZ repetidos 16 muestras por bit",
+              scopeKind: "gfsk_freq", mode: "rect",
+              scopeCaption: "Retenedor de orden cero: mantiene constante la desviación de frecuencia real durante las 16 muestras de cada bit.",
+              what: "Repite 16 veces cada símbolo bipolar para construir escalones reales de desviación de frecuencia instantánea.",
+              why: "En modulación de frecuencia la información reside en la pendiente de fase continua durante todo el periodo de bit Tb, no en trenes de impulsos con ceros.",
+              code: "repeated_symbols = np.repeat(symbols_tx, 16)"
+            },
+            {
+              id: "g_gauss", lane: "tx", step: 3, title: "Filtro Gaussiano", sub: "BT = 0.5 · M = 64",
+              inType: "float", outType: "float", wireLabel: "32.000 freq. suave",
+              params: "Suaviza transiciones",
+              scopeTitle: "Desviación de frecuencia suavizada freq_deviation",
+              scopeKind: "gfsk_freq", mode: "gauss",
+              scopeCaption: "Los flancos abruptos se suavizan mediante una respuesta gaussiana (BT = 0.5), compactando el ancho de banda espectral.",
+              what: "Convoluciona los pulsos rectangulares con una ventana gaussiana de 64 muestras calibrada al producto BT = 0.5.",
+              why: "Reduce significativamente los lóbulos laterales fuera de banda frente a FSK rectangular sin filtro.",
+              code: "std = np.sqrt(np.log(2)) / (2*np.pi*0.5) * 16\nh_gauss = signal.windows.gaussian(M=64, std=std)\nfreq_deviation = np.convolve(repeated_symbols, h_gauss/sum(h_gauss), 'same')"
+            },
+            {
+              id: "g_vco", lane: "tx", step: 4, title: "Integrador + exp(jφ)", sub: "FM Fase Continua",
+              inType: "float", outType: "complex", wireLabel: "32.000 (|s| = 1)",
+              params: "cumsum · h = 0.5",
+              scopeTitle: "Envolvente constante sobre el círculo unitario |s| = 1",
+              scopeKind: "constellation", schemeMode: "gfsk_circle",
+              scopeCaption: "Trayectoria de fase continua sobre la circunferencia de radio unitario |s| = 1 sin variación de amplitud.",
+              what: "Integra la frecuencia suavizada mediante np.cumsum escalada por (π·h / SPS) para obtener la fase continua φ[n] y genera la envolvente compleja unitaria exp(1j * φ[n]).",
+              why: "Al poseer envolvente constante (PAPR = 0 dB), aprovecha hasta el 90% de excursión del DAC sin introducir distorsión por amplitud.",
+              code: "phase = np.cumsum(freq_deviation) * (np.pi * 0.5 / 16)\ntx_sig = np.exp(1j * phase)\ntx_sig_dac = tx_sig * (2**15 * 0.9)"
+            },
+            {
+              id: "g_dma", lane: "tx", step: 5, title: "PlutoSDR Sink", sub: "DAC 90% + DMA",
+              inType: "complex", outType: "rf", wireLabel: "Loop DMA (16 ms)",
+              params: "2.45 GHz · -15 dB",
+              scopeTitle: "Emisión cíclica continua de envolvente constante",
+              scopeKind: "dma_loop",
+              scopeCaption: "La FPGA repite la trama de 16 ms en bucle continuo bajo la portadora en 2.45 GHz.",
+              what: "Transfiere la señal GFSK al búfer cíclico DMA para su transmisión continua en el AD9363.",
+              why: "Asegura continuidad perfecta de fase entre repeticiones para evitar saltos espurios en recepción.",
+              code: "sdr.tx_cyclic_buffer = True\nsdr.tx(tx_sig_dac)"
+            },
+            {
+              id: "g_rx", lane: "rx", step: 6, title: "PlutoSDR Source", sub: "AD9363 (No coherente)",
+              inType: "rf", outType: "complex", wireLabel: "150.000 complejas",
+              params: "rx_sig / max(|rx_sig|)",
+              scopeTitle: "Señal bruta capturada (superposición de portadora interferente P_J)",
+              scopeKind: "rx_raw",
+              scopeCaption: "Cuando la potencia interferente co-canal P_J supera la señal útil P_S, la suma fasorial queda fijada en la fase del inhibidor.",
+              what: "Captura 150.000 muestras complejas I/Q. Aunque la ganancia del AGC no altera la información angular de FM, la superposición de una portadora continua intensa domina el fasor resultante.",
+              why: "Expone la base física del fenómeno de captura: al superar P_J a P_S en el mismo canal, el ángulo del fasor suma oscila alrededor de la fase estática del tono interferente.",
+              code: "rx_sig = sdr.rx()\nrx_sig = rx_sig / np.max(np.abs(rx_sig))"
+            },
+            {
+              id: "g_disc", lane: "rx", step: 7, title: "Discriminador FM", sub: "∠{r[n]·r*[n-1]}",
+              inType: "complex", outType: "float", wireLabel: "149.999 reales (Δθ)",
+              params: "Derivada discreta fase",
+              scopeTitle: "Onda de frecuencia instantánea demodulada Δθ[n]",
+              scopeKind: "gfsk_demod",
+              scopeCaption: "Conversión de señal compleja a magnitud real (frecuencia instantánea Δθ[n]). Desde 2 dBm colapsa alrededor de cero por captura FM.",
+              what: "Extrae el ángulo del producto entre cada muestra y el complejo conjugado de la muestra precedente (angle(r[n] · r*[n-1])), obteniendo la diferencia discreta de fase Δθ[n].",
+              why: "Implementa la demodulación no coherente sin Lazo de Costas y evidencia por qué la captura anula la excursión Δθ[n] → 0 desde apenas 2 dBm.",
+              code: "fm_demod = np.angle(rx_sig[1:] * np.conj(rx_sig[:-1]))"
+            },
+            {
+              id: "g_lpf", lane: "rx", step: 8, title: "Media Móvil + Sync", sub: "LPF 16 + Bloqueo DC",
+              inType: "float", outType: "float", wireLabel: "32.000 sin CFO",
+              params: "Resta -mean (cancela CFO)",
+              scopeTitle: "Correlación FM y cancelación automática de CFO (-mean)",
+              scopeKind: "correlation",
+              scopeCaption: "En 0 dBm exhibe un pico agudo de sincronización; desde 2 dBm desaparece en el ruido debido al bloqueo diferencial.",
+              what: "Filtra el ruido de frecuencia mediante media móvil de 16 muestras, sincroniza por correlación cruzada y sustrae el promedio temporal (-np.mean).",
+              why: "Un error de frecuencia portadora (CFO = Δω) se transforma en un desplazamiento constante (offset DC) tras derivar la fase; restar la media lo cancela automáticamente sin requerir lazo de portadora.",
+              code: "fm_filt = np.convolve(fm_demod, np.ones(16)/16, 'same')\ndelay = np.argmax(np.abs(signal.correlate(fm_filt, tx_fm_ref, 'valid')))\nrx_sync_fm = fm_filt[delay:delay+len(tx_fm_ref)]\nrx_sync_fm = rx_sync_fm - np.mean(rx_sync_fm)"
+            },
+            {
+              id: "g_slicer", lane: "rx", step: 9, title: "Muestreo [8::16] & BER", sub: "Histograma FM",
+              inType: "float", outType: "int", wireLabel: "2000 bits → BER",
+              params: "Muestra central · > 0",
+              scopeTitle: "Histograma de niveles de frecuencia demodulada",
+              scopeKind: "gfsk_hist",
+              scopeCaption: "En 0 dBm muestra dos lóbulos bimodales separados respecto al umbral cero; desde 2 dBm colapsan en un único pico central (BER = 0.521).",
+              what: "Muestrea en el punto central de cada símbolo gaussiano ([sps//2 :: sps]), aplica decisión lógica frente a cero y calcula el BER.",
+              why: "Demuestra experimentalmente por qué GFSK en frecuencia fija resulta la modulación más vulnerable ante portadora continua (colapso total a 1.58 mW / 2 dBm).",
+              code: "rx_sampled = rx_sync_fm[16//2 :: 16]\nbits_rx = (rx_sampled > 0).astype(int)\nber = np.sum(bits_tx != bits_rx) / len(bits_tx)"
+            }
+          ]
+        }
+      };
+
+      const TYPE_COLORS = {
+        int:     { dot: "#f59e0b", tagBg: "rgba(245, 158, 11, 0.16)", tagText: "#b45309", name: "int (bits)" },
+        complex: { dot: "#3b82f6", tagBg: "rgba(59, 130, 246, 0.16)", tagText: "#1d4ed8", name: "complex I/Q" },
+        float:   { dot: "#f97316", tagBg: "rgba(249, 115, 22, 0.16)", tagText: "#c2410c", name: "float (real)" },
+        rf:      { dot: "#10b981", tagBg: "rgba(16, 185, 129, 0.16)", tagText: "#047857", name: "RF / DMA" }
+      };
+
+      let currentScheme = "bpsk";
+      let currentBlockIdx = 0;
+      let currentJammerIdx = 0;
+
+      function mulberry32(seed) {
+        let t = seed >>> 0;
+        return function () {
+          t += 0x6D2B79F5;
+          let r = Math.imul(t ^ (t >>> 15), 1 | t);
+          r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+          return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function randn(rng) {
+        const u1 = Math.max(1e-7, rng());
+        const u2 = rng();
+        return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      }
+
+      const SAMPLE_BITS = [1,0,1,1,0,0,1,0,1,1,1,0,0,1,0,1,0,0,1,1];
+
+      function computePER(ber, nb) {
+        return 1 - Math.pow(1 - ber, nb);
+      }
+
+      function renderBlockCard(block, idx) {
+        const isActive = idx === currentBlockIdx;
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const inColor = block.inType ? TYPE_COLORS[block.inType].dot : null;
+        const outColor = TYPE_COLORS[block.outType].dot;
+        const tagText = isDark ? outColor : TYPE_COLORS[block.outType].tagText;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "block-card" + (isActive ? " active" : "");
+        btn.innerHTML = `
+          <div class="block-top">
+            <span class="block-step">#${block.step}</span>
+            <span class="type-tag" style="background:${TYPE_COLORS[block.outType].tagBg};color:${tagText};">
+              ${TYPE_COLORS[block.outType].name}
+            </span>
+          </div>
+          <div>
+            <div class="block-title">${block.title}</div>
+            <div class="block-sub">${block.sub}</div>
+          </div>
+          <div class="block-params">${block.params}</div>
+          ${inColor ? `<span title="Entrada" class="port-in" style="background:${inColor}"></span>` : ""}
+          <span title="Salida" class="port-out" style="background:${outColor}"></span>
+        `;
+        btn.addEventListener("click", () => {
+          currentBlockIdx = idx;
+          renderAll();
+        });
+        return btn;
+      }
+
+      function renderWireArrow(block, nextInSameLane) {
+        const div = document.createElement("div");
+        div.className = "wire";
+        const color = TYPE_COLORS[block.outType].dot;
+        div.innerHTML = `
+          <div class="wire-label">${block.wireLabel}</div>
+          <svg width="86" height="16" viewBox="0 0 86 16" style="overflow:visible;">
+            <line x1="2" y1="8" x2="75" y2="8" stroke="${color}" stroke-width="2.5" ${nextInSameLane ? "" : 'stroke-dasharray="4 3"'} />
+            <polygon points="74,3 84,8 74,13" fill="${color}" />
+          </svg>
+        `;
+        return div;
+      }
+
+      function getCanvasTheme() {
+        const cs = getComputedStyle(document.documentElement);
+        return {
+          fg: cs.getPropertyValue("--fg").trim(),
+          muted: cs.getPropertyValue("--muted").trim(),
+          border: cs.getPropertyValue("--border").trim(),
+          primary: cs.getPropertyValue("--primary").trim(),
+          success: cs.getPropertyValue("--success").trim(),
+          warning: cs.getPropertyValue("--warning").trim(),
+          error: cs.getPropertyValue("--error").trim()
+        };
+      }
+
+      function drawScope() {
+        const canvas = document.getElementById("scopeCanvas");
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(280, Math.floor(rect.width));
+        const h = 305;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        const theme = getCanvasTheme();
+        const scheme = SCHEMES[currentScheme];
+        const block = scheme.blocks[currentBlockIdx];
+        const jammer = JAMMER_LEVELS[currentJammerIdx];
+        const ber = scheme.berTable[currentJammerIdx];
+        const rng = mulberry32(42 + currentBlockIdx * 17 + currentJammerIdx * 101);
+
+        const padL = 44, padR = 16, padT = 22, padB = 34;
+        const pw = w - padL - padR;
+        const ph = h - padT - padB;
+
+        function drawAxes(xLabel, yLabel, crossZero = true) {
+          ctx.strokeStyle = theme.border;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(padL, padT, pw, ph);
+          if (crossZero) {
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padL, padT + ph / 2);
+            ctx.lineTo(padL + pw, padT + ph / 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.fillStyle = theme.muted;
+          ctx.font = "12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(xLabel, padL + pw / 2, h - 8);
+          ctx.save();
+          ctx.translate(14, padT + ph / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(yLabel, 0, 0);
+          ctx.restore();
+        }
+
+        const kind = block.scopeKind;
+
+        if (kind === "bits") {
+          drawAxes("Índice de bit (primeros 20)", "Nivel lógico", false);
+          const stepW = pw / SAMPLE_BITS.length;
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          SAMPLE_BITS.forEach((b, i) => {
+            const x1 = padL + i * stepW;
+            const x2 = x1 + stepW;
+            const y = padT + (b === 1 ? ph * 0.2 : ph * 0.8);
+            if (i === 0) ctx.moveTo(x1, y);
+            else ctx.lineTo(x1, y);
+            ctx.lineTo(x2, y);
+          });
+          ctx.stroke();
+          ctx.fillStyle = theme.fg;
+          ctx.font = "bold 12px monospace";
+          ctx.textAlign = "center";
+          SAMPLE_BITS.forEach((b, i) => {
+            ctx.fillText(String(b), padL + (i + 0.5) * stepW, padT + (b === 1 ? ph * 0.14 : ph * 0.93));
+          });
+        } else if (kind === "impulses") {
+          drawAxes("Muestras discretas (SPS = 16)", "Amplitud I", true);
+          const nSym = 8;
+          const total = nSym * 16;
+          const syms = currentScheme === "qam16" ? [-3, 1, -1, 3, 1, -3, -1, 3] : [-1, 1, -1, -1, 1, 1, -1, 1];
+          const maxA = currentScheme === "qam16" ? 3.5 : 1.3;
+          ctx.strokeStyle = "#3b82f6";
+          ctx.fillStyle = "#3b82f6";
+          ctx.lineWidth = 2;
+          for (let n = 0; n < total; n++) {
+            const x = padL + (n / (total - 1)) * pw;
+            const val = (n % 16 === 0) ? syms[n / 16] : 0;
+            const y0 = padT + ph / 2;
+            const y = y0 - (val / maxA) * (ph * 0.42);
+            if (n % 16 === 0) {
+              ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y); ctx.stroke();
+              ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+            } else {
+              ctx.fillRect(x - 1, y0 - 1, 2, 2);
+            }
+          }
+          ctx.fillStyle = theme.muted;
+          ctx.font = "12px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("15 ceros entre cada símbolo", padL + 10, padT + 18);
+        } else if (kind === "wave_tx") {
+          drawAxes("Tiempo (muestras a 2 MSPS)", "Re{tx_sig}", true);
+          const pts = 160;
+          ctx.strokeStyle = "#3b82f6";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let i = 0; i < pts; i++) {
+            const t = i / 16;
+            const ampMod = currentScheme === "qam16" ? (0.45 + 0.5 * Math.sin(t * 1.1)) : 0.85;
+            const val = ampMod * (0.75 * Math.sin(t * 2.4 + 0.4) + 0.25 * Math.cos(t * 4.9));
+            const x = padL + (i / (pts - 1)) * pw;
+            const y = padT + ph / 2 - val * ph * 0.42;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = theme.muted;
+          ctx.font = "12px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("Onda suave limitada en banda (RRC α=0.35, N=101 taps)", padL + 10, padT + 18);
+        } else if (kind === "dma_loop") {
+          drawAxes("Tiempo continuo FPGA (0 → 75 ms de ventana RX)", "Buffer DMA", false);
+          const segW = pw / 4.65;
+          for (let k = 0; k < 5; k++) {
+            const x = padL + k * segW;
+            const bw = Math.min(segW - 4, padL + pw - x);
+            if (bw <= 8) continue;
+            ctx.fillStyle = "rgba(16, 185, 129, 0.16)";
+            ctx.strokeStyle = "#10b981";
+            ctx.lineWidth = 1.8;
+            ctx.fillRect(x, padT + ph * 0.25, bw, ph * 0.45);
+            ctx.strokeRect(x, padT + ph * 0.25, bw, ph * 0.45);
+            ctx.fillStyle = theme.fg;
+            ctx.font = "bold 12px sans-serif";
+            ctx.textAlign = "center";
+            if (bw > 55) ctx.fillText(`Trama ${k + 1} (16 ms)`, x + bw / 2, padT + ph * 0.49);
+          }
+          ctx.fillStyle = theme.muted;
+          ctx.font = "12px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("sdr.tx_cyclic_buffer = True → cero underflows USB", padL + 10, padT + 20);
+        } else if (kind === "rx_raw" || kind === "rx_filtered") {
+          const factor = kind === "rx_filtered" ? 0.52 : 1.0;
+          drawAxes("Muestras recibidas", kind === "rx_filtered" ? "Re{rx_filt}" : "Re{rx_sig}", true);
+          const pts = 180;
+          ctx.strokeStyle = jammer.dbm >= 14 ? theme.error : "#3b82f6";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let i = 0; i < pts; i++) {
+            const sig = 0.55 * Math.sin(i * 0.22) * Math.cos(i * 0.05);
+            const jam = jammer.noiseGain * factor * (0.6 * Math.sin(i * 0.73) + 0.5 * randn(rng));
+            const v = Math.max(-1.05, Math.min(1.05, sig + jam));
+            const x = padL + (i / (pts - 1)) * pw;
+            const y = padT + ph / 2 - v * ph * 0.42;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = theme.fg;
+          ctx.font = "12px monospace";
+          ctx.textAlign = "left";
+          ctx.fillText(`Jammer = ${jammer.label}`, padL + 10, padT + 18);
+        } else if (kind === "correlation") {
+          drawAxes("Desplazamiento muestral dentro de 150.000 muestras", "|Correlación cruzada|", false);
+          const pts = 200;
+          const captureKill = (currentScheme === "gfsk" && jammer.dbm >= 2);
+          const peakScale = captureKill ? 0.14 : Math.max(0.28, 1.0 - jammer.noiseGain * 0.48);
+          ctx.strokeStyle = "#3b82f6";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let i = 0; i < pts; i++) {
+            let v = 0.06 + 0.05 * rng();
+            if (!captureKill && (Math.abs(i - 48) < 2 || Math.abs(i - 102) < 2 || Math.abs(i - 156) < 2)) {
+              v = (i === 48 || i === 102 || i === 156) ? peakScale : peakScale * 0.45;
+            } else if (captureKill) {
+              v = 0.14 + 0.18 * rng();
+            }
+            const x = padL + (i / (pts - 1)) * pw;
+            const y = padT + ph - v * ph * 0.88 - 8;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = captureKill ? theme.error : theme.success;
+          ctx.font = "bold 12px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(captureKill ? "Captura FM: el pico de sincronización desaparece en ruido" : "Pico argmax → índice exacto 'delay' cada 32.000 muestras", padL + 10, padT + 18);
+        } else if (kind === "constellation") {
+          const mode = block.schemeMode;
+          const cx = padL + pw / 2;
+          const cy = padT + ph / 2;
+          const halfBox = Math.min(pw, ph) * 0.43;
+
+          ctx.strokeStyle = theme.border;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(padL, padT, pw, ph);
+          ctx.beginPath();
+          ctx.moveTo(cx - halfBox, cy); ctx.lineTo(cx + halfBox, cy);
+          ctx.moveTo(cx, cy - halfBox); ctx.lineTo(cx, cy + halfBox);
+          ctx.stroke();
+
+          ctx.fillStyle = theme.muted;
+          ctx.font = "12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Eje En Fase (I)", cx, h - 8);
+          ctx.save();
+          ctx.translate(14, cy);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText("Eje Cuadratura (Q)", 0, 0);
+          ctx.restore();
+
+          if (mode === "gfsk_circle") {
+            ctx.strokeStyle = "#3b82f6";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx, cy, halfBox * 0.72, 0, Math.PI * 2);
+            ctx.stroke();
+            for (let k = 0; k < 24; k++) {
+              const a = (k / 24) * Math.PI * 2;
+              const px = cx + Math.cos(a) * halfBox * 0.72;
+              const py = cy - Math.sin(a) * halfBox * 0.72;
+              ctx.fillStyle = k % 2 === 0 ? "#10b981" : "#3b82f6";
+              ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = theme.fg;
+            ctx.font = "bold 12px sans-serif";
+            ctx.fillText("|s(t)| = 1 constante (modulación angular pura)", cx, padT + 18);
+            return;
+          }
+
+          let centers = [];
+          let scale = 1.4;
+          let theta = 0;
+          let sigma = 0.04;
+
+          if (mode === "bpsk_ideal" || mode === "bpsk_rotated" || mode === "bpsk_synced") {
+            centers = [[-1, 0], [1, 0]];
+            theta = mode === "bpsk_rotated" ? 0.92 : 0;
+            sigma = mode === "bpsk_ideal" ? 0.015 : (0.04 + jammer.noiseGain * 0.62);
+            ctx.strokeStyle = theme.error;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath(); ctx.moveTo(cx, padT + 8); ctx.lineTo(cx, padT + ph - 8); ctx.stroke();
+            ctx.setLineDash([]);
+          } else if (mode === "qpsk_ideal" || mode === "qpsk_rotated" || mode === "qpsk_synced") {
+            const s = 1 / Math.sqrt(2);
+            centers = [[-s, -s], [-s, s], [s, -s], [s, s]];
+            theta = mode === "qpsk_rotated" ? 0.55 : 0;
+            sigma = mode === "qpsk_ideal" ? 0.015 : (0.04 + jammer.noiseGain * 0.54);
+            ctx.strokeStyle = theme.error;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(cx, padT + 8); ctx.lineTo(cx, padT + ph - 8);
+            ctx.moveTo(cx - halfBox, cy); ctx.lineTo(cx + halfBox, cy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else {
+            scale = 4.2;
+            const lvls = [-3, -1, 1, 3];
+            const shrink = mode === "qam16_shrunk" ? 0.46 : (mode === "qam16_ideal" ? 1.0 : Math.max(0.58, 1.0 - jammer.noiseGain * 0.25));
+            lvls.forEach(ix => lvls.forEach(qy => centers.push([ix * shrink, qy * shrink])));
+            sigma = mode === "qam16_ideal" ? 0.04 : (0.14 + jammer.noiseGain * 0.92);
+            ctx.strokeStyle = theme.error;
+            ctx.setLineDash([4, 4]);
+            [-2, 0, 2].forEach(g => {
+              const gx = cx + (g / scale) * halfBox;
+              const gy = cy - (g / scale) * halfBox;
+              ctx.beginPath(); ctx.moveTo(gx, padT + 8); ctx.lineTo(gx, padT + ph - 8); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(cx - halfBox, gy); ctx.lineTo(cx + halfBox, gy); ctx.stroke();
+            });
+            ctx.setLineDash([]);
+          }
+
+          const nPts = mode.endsWith("_ideal") ? centers.length * 6 : 260;
+          ctx.fillStyle = "#3b82f6";
+          for (let i = 0; i < nPts; i++) {
+            const c = centers[i % centers.length];
+            const rx0 = c[0] * Math.cos(theta) - c[1] * Math.sin(theta);
+            const ry0 = c[0] * Math.sin(theta) + c[1] * Math.cos(theta);
+            const pxVal = rx0 + randn(rng) * sigma;
+            const pyVal = ry0 + randn(rng) * sigma;
+            const x = cx + (pxVal / scale) * halfBox;
+            const y = cy - (pyVal / scale) * halfBox;
+            if (x > padL + 4 && x < padL + pw - 4 && y > padT + 4 && y < padT + ph - 4) {
+              ctx.beginPath(); ctx.arc(x, y, 2.7, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          ctx.fillStyle = theme.fg;
+          ctx.font = "12px monospace";
+          ctx.textAlign = "left";
+          ctx.fillText(`Líneas rojas = fronteras de decisión | ${jammer.label}`, padL + 10, padT + 18);
+        } else if (kind === "gfsk_freq") {
+          drawAxes("Muestras en tiempo (3 bits a SPS = 16)", "Desviación de frecuencia", true);
+          const pts = 96;
+          ctx.strokeStyle = "#f97316";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          const b3 = [1, -1, 1, 1, -1, 1];
+          for (let i = 0; i < pts; i++) {
+            const bIdx = Math.floor(i / 16);
+            let val = b3[bIdx];
+            if (block.mode === "gauss") {
+              const pos = (i % 16) / 16;
+              const prev = b3[Math.max(0, bIdx - 1)];
+              const next = b3[Math.min(b3.length - 1, bIdx + 1)];
+              val = val * 0.72 + 0.14 * prev * (1 - pos) + 0.14 * next * pos;
+            }
+            const x = padL + (i / (pts - 1)) * pw;
+            const y = padT + ph / 2 - val * ph * 0.36;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        } else if (kind === "gfsk_demod") {
+          drawAxes("Muestras alineadas (primeros 8 bits)", "Δθ[n] demodulada", true);
+          const captured = jammer.dbm >= 2;
+          const pts = 128;
+          const bSeq = [1, -1, 1, 1, -1, -1, 1, -1];
+          ctx.strokeStyle = captured ? theme.error : "#f97316";
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          for (let i = 0; i < pts; i++) {
+            const bit = bSeq[Math.floor(i / 16)];
+            const v = captured ? (randn(rng) * 0.25) : (bit * 0.65 * Math.sin(((i % 16) / 16) * Math.PI * 0.7 + 0.45) + randn(rng) * 0.05);
+            const x = padL + (i / (pts - 1)) * pw;
+            const y = padT + ph / 2 - Math.max(-0.95, Math.min(0.95, v)) * ph * 0.4;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = captured ? theme.error : theme.success;
+          ctx.font = "bold 12px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(captured ? "CAPTURA FM: Δθ[n] → 0 (oscila alrededor del umbral cero)" : "Onda FM limpia: lóbulos positivos (+1) y negativos (-1)", padL + 10, padT + 18);
+        } else if (kind === "gfsk_hist") {
+          drawAxes("Nivel de frecuencia demodulada (umbral = 0)", "Conteo de símbolos", false);
+          const captured = jammer.dbm >= 2;
+          const bins = 36;
+          const barW = pw / bins;
+          ctx.fillStyle = captured ? theme.error : "#3b82f6";
+          for (let i = 0; i < bins; i++) {
+            const xNorm = ((i + 0.5) / bins) * 2 - 1;
+            const density = captured
+              ? Math.exp(-Math.pow(xNorm / 0.30, 2))
+              : Math.exp(-Math.pow((xNorm + 0.46) / 0.16, 2)) + Math.exp(-Math.pow((xNorm - 0.46) / 0.16, 2));
+            const bh = density * ph * 0.78;
+            ctx.fillRect(padL + i * barW + 1, padT + ph - bh - 2, Math.max(2, barW - 2), bh);
+          }
+          ctx.strokeStyle = theme.warning;
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(padL + pw / 2, padT + 8);
+          ctx.lineTo(padL + pw / 2, padT + ph - 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = theme.fg;
+          ctx.font = "bold 12px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(captured ? `Colapso unimodal en ${jammer.label}: BER = ${ber.toFixed(3)}` : "0 dBm: 2 lóbulos separados (BER = 0.000)", padL + 10, padT + 18);
+        } else if (kind === "ber_summary") {
+          drawAxes("Escalones experimentales (Modo Tone 2450 MHz)", "BER (escala logarítmica)", false);
+          const lvls = JAMMER_LEVELS.map(j => j.dbm);
+          const bers = scheme.berTable;
+          const barW = pw / (lvls.length * 1.5);
+          lvls.forEach((dbm, i) => {
+            const v = bers[i];
+            const valLog = Math.log10(Math.max(v, 1e-4));
+            const norm = (valLog + 4) / 4;
+            const bh = Math.max(6, norm * (ph * 0.78));
+            const x = padL + (i + 0.35) * (pw / lvls.length);
+            ctx.fillStyle = i === currentJammerIdx ? (v >= 0.01 ? theme.error : theme.success) : theme.border;
+            ctx.fillRect(x, padT + ph - bh - 2, barW, bh);
+            ctx.fillStyle = theme.fg;
+            ctx.font = "12px monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(`${dbm}dBm`, x + barW / 2, Math.max(padT + 14, padT + ph - bh - 8));
+          });
+        }
+      }
+
+      function renderAll() {
+        const scheme = SCHEMES[currentScheme];
+        const blocks = scheme.blocks;
+        if (currentBlockIdx >= blocks.length) currentBlockIdx = 0;
+        const active = blocks[currentBlockIdx];
+        const jammer = JAMMER_LEVELS[currentJammerIdx];
+        const ber = scheme.berTable[currentJammerIdx];
+        const per = computePER(ber, scheme.packetBits);
+
+        document.querySelectorAll(".scheme-tab").forEach(btn => {
+          btn.className = btn.dataset.scheme === currentScheme ? "btn btn-primary scheme-tab" : "btn scheme-tab";
+        });
+
+        document.getElementById("jammerLabel").textContent = jammer.label;
+        document.getElementById("berBadge").textContent = `BER: ${ber.toFixed(4)}`;
+        document.getElementById("perBadge").textContent = `PER (${scheme.packetBits}b): ${(per * 100).toFixed(1)}%`;
+        document.getElementById("berBadge").style.color = ber >= 0.01 ? "var(--error)" : "var(--success)";
+
+        document.getElementById("flowTitle").textContent = scheme.title;
+        document.getElementById("flowSubtitle").textContent = scheme.subtitle;
+        document.getElementById("channelPhysicsText").textContent = jammer.desc;
+        document.getElementById("channelStatusPill").textContent =
+          ber >= 0.01
+            ? `Enlace colapsado (BER ${(ber * 100).toFixed(2)}% ≥ 1%)`
+            : (ber === 0 ? "Transmisión perfecta (0 errores)" : `Degradación leve (BER ${(ber * 100).toFixed(3)}%)`);
+
+        const txFlow = document.getElementById("txFlow");
+        const rxFlow = document.getElementById("rxFlow");
+        txFlow.innerHTML = "";
+        rxFlow.innerHTML = "";
+
+        const txBlocks = blocks.filter(b => b.lane === "tx");
+        const rxBlocks = blocks.filter(b => b.lane === "rx");
+
+        txBlocks.forEach((b, i) => {
+          txFlow.appendChild(renderBlockCard(b, blocks.indexOf(b)));
+          txFlow.appendChild(renderWireArrow(b, i < txBlocks.length - 1));
+        });
+
+        rxBlocks.forEach((b, i) => {
+          rxFlow.appendChild(renderBlockCard(b, blocks.indexOf(b)));
+          if (i < rxBlocks.length - 1) rxFlow.appendChild(renderWireArrow(b, true));
+        });
+
+        document.getElementById("scopeTitle").textContent = active.scopeTitle;
+        document.getElementById("scopeCaption").textContent = active.scopeCaption;
+        document.getElementById("blockStepBadge").textContent = `Bloque ${currentBlockIdx + 1} / ${blocks.length}`;
+        document.getElementById("blockStageTag").textContent = active.lane === "tx" ? "TRANSMISOR (TX)" : "RECEPTOR (RX)";
+        document.getElementById("blockIoTag").textContent =
+          `${active.inType ? TYPE_COLORS[active.inType].name : "Fuente"} → ${TYPE_COLORS[active.outType].name}`;
+        document.getElementById("detailTitle").textContent = `${active.step}. ${active.title} — ${active.sub}`;
+        document.getElementById("detailWhat").textContent = active.what;
+        document.getElementById("detailWhy").textContent = active.why;
+        document.getElementById("codeFileTag").textContent = scheme.file;
+        document.getElementById("detailCode").textContent = active.code;
+
+        document.getElementById("prevBlockBtn").disabled = currentBlockIdx === 0;
+        document.getElementById("nextBlockBtn").disabled = currentBlockIdx === blocks.length - 1;
+
+        drawScope();
+      }
+
+      function toggleTheme() {
+        const html = document.documentElement;
+        const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        html.setAttribute("data-theme", next);
+        document.getElementById("themeToggleBtn").textContent = next === "dark" ? "☀️ Modo Claro" : "🌙 Modo Oscuro";
+        renderAll();
+      }
+
+      document.querySelectorAll(".scheme-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentScheme = btn.dataset.scheme;
+          currentBlockIdx = 0;
+          renderAll();
+        });
+      });
+
+      document.getElementById("jammerSlider").addEventListener("input", (e) => {
+        currentJammerIdx = parseInt(e.target.value, 10) || 0;
+        renderAll();
+      });
+
+      document.getElementById("prevBlockBtn").addEventListener("click", () => {
+        if (currentBlockIdx > 0) { currentBlockIdx--; renderAll(); }
+      });
+
+      document.getElementById("nextBlockBtn").addEventListener("click", () => {
+        const max = SCHEMES[currentScheme].blocks.length - 1;
+        if (currentBlockIdx < max) { currentBlockIdx++; renderAll(); }
+      });
+
+      document.getElementById("themeToggleBtn").addEventListener("click", toggleTheme);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.target && e.target.tagName === "INPUT" && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+        const keys = ["bpsk", "qpsk", "qam16", "gfsk"];
+        if (["1", "2", "3", "4"].includes(e.key)) {
+          currentScheme = keys[parseInt(e.key, 10) - 1];
+          currentBlockIdx = 0;
+          renderAll();
+        } else if (e.key === "ArrowRight") {
+          const max = SCHEMES[currentScheme].blocks.length - 1;
+          if (currentBlockIdx < max) { currentBlockIdx++; renderAll(); }
+        } else if (e.key === "ArrowLeft") {
+          if (currentBlockIdx > 0) { currentBlockIdx--; renderAll(); }
+        } else if (e.key === "ArrowUp") {
+          if (currentJammerIdx < JAMMER_LEVELS.length - 1) {
+            currentJammerIdx++;
+            document.getElementById("jammerSlider").value = currentJammerIdx;
+            renderAll();
+          }
+        } else if (e.key === "ArrowDown") {
+          if (currentJammerIdx > 0) {
+            currentJammerIdx--;
+            document.getElementById("jammerSlider").value = currentJammerIdx;
+            renderAll();
+          }
+        } else if (e.key.toLowerCase() === "t") {
+          toggleTheme();
+        }
+      });
+
+      window.addEventListener("resize", drawScope);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
